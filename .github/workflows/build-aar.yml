@@ -1,0 +1,58 @@
+name: Build and publish AAR
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-aar-main
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK platform
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Clean and build release AAR
+        run: ./gradlew --no-daemon clean :library:assembleRelease
+
+      - name: Stage AAR for publication
+        run: |
+          mkdir -p dist
+          cp library/build/outputs/aar/library-release.aar dist/android-storage-toolkit.aar
+
+      - name: Commit AAR to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f dist/android-storage-toolkit.aar
+          if git diff --cached --quiet; then
+            echo "The published AAR is unchanged."
+          else
+            git commit -m "Publish release AAR"
+            git push origin HEAD:main
+          fi

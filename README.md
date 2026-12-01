@@ -46,6 +46,15 @@ accept every MIME type.
 
 Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
 
+## Release AAR
+
+The GitHub Actions workflow builds a clean release AAR on every push to `main`
+and can also be started manually. It commits the output to
+[`dist/android-storage-toolkit.aar`](dist/android-storage-toolkit.aar) on `main`
+when the binary changes. The workflow requires repository Actions permissions
+to allow read and write access to contents; branch protection must allow the
+workflow token to push.
+
 ## Inspiration and attribution
 
 - [zhanghai/AndroidRetroFile](https://github.com/zhanghai/AndroidRetroFile)
