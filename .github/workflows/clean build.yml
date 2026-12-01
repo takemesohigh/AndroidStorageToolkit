@@ -1,0 +1,55 @@
+
+name: Clean Build (No Cache)
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+    inputs:
+      java-version:
+        description: 'JDK version to use'
+        required: false
+        default: '17'
+      gradle-args:
+        description: 'Additional Gradle arguments'
+        required: false
+        default: ''
+
+permissions: read-all
+
+concurrency:
+  group: clean-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        id: setup-java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ github.event.inputs['java-version'] || '17' }}
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Clear Gradle cache
+        run: rm -rf ~/.gradle/caches
+
+      - name: Run clean build with no build cache
+        env:
+          GRADLE_ARGS: ${{ github.event.inputs['gradle-args'] }}
+        run: |
+          read -r -a EXTRA_ARGS <<< "$GRADLE_ARGS"
+          ./gradlew clean assembleDebug \
+            --no-build-cache \
+            --stacktrace \
+            "${EXTRA_ARGS[@]}"
