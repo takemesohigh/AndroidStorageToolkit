@@ -17,8 +17,10 @@ It is built independently and does not reuse source code from other projects.
 
 - Android API 21 or newer for SAF document APIs.
 - AndroidX is not required.
-- The host app should request user-selected storage access and persist permission
-  grants when continued access is required.
+- SAF does not require broad `READ_EXTERNAL_STORAGE`,
+  `WRITE_EXTERNAL_STORAGE`, or `MANAGE_EXTERNAL_STORAGE` permissions. The system
+  picker grants access to the folder the user selects; persist that URI grant
+  when continued access is required.
 
 ## Usage
 
@@ -41,6 +43,20 @@ println(toolkit.readText(notes))
 SAF provider behavior varies. In particular, providers may not support moving
 documents across trees, preserve exact timestamps, report accurate sizes, or
 accept every MIME type.
+
+## Demo app
+
+The `:demo` module is a small Android app showing the library's SAF workflow.
+Run it on a device or emulator with:
+
+```shell
+./gradlew :demo:installDebug
+```
+
+In the app, select a folder and try listing its contents, creating and reading a
+sample text file, copying it, renaming the copy, and deleting the active demo
+file. Storage operations run against the folder you choose; the delete action
+only targets the active file created or copied by the demo.
 
 ## License
 

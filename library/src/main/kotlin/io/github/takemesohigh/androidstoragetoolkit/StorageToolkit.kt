@@ -25,7 +25,7 @@ class StorageToolkit(private val context: Context) {
     fun listChildren(parent: Uri): List<StorageDocument> {
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
             parent,
-            DocumentsContract.getDocumentId(parent),
+            safDocumentId(parent),
         )
         val projection = arrayOf(
             Document.COLUMN_DOCUMENT_ID,
@@ -77,20 +77,24 @@ class StorageToolkit(private val context: Context) {
         require(mimeType.isNotBlank()) { "MIME type must not be blank" }
         return DocumentsContract.createDocument(
             context.contentResolver,
-            parent,
+            asDocumentUri(parent),
             mimeType,
             name,
-        ) ?: throw IOException("Failed to create document")
+        ) ?: throw IOException(
+            "The document provider could not create '$name' in the selected folder",
+        )
     }
 
     fun createDirectory(parent: Uri, displayName: String): Uri {
         val name = DocumentName.validate(displayName)
         return DocumentsContract.createDocument(
             context.contentResolver,
-            parent,
+            asDocumentUri(parent),
             Document.MIME_TYPE_DIR,
             name,
-        ) ?: throw IOException("Failed to create directory")
+        ) ?: throw IOException(
+            "The document provider could not create directory '$name' in the selected folder",
+        )
     }
 
     fun openInputStream(uri: Uri): InputStream =
@@ -142,11 +146,7 @@ class StorageToolkit(private val context: Context) {
         DocumentsContract.deleteDocument(context.contentResolver, uri)
 
     fun documentMimeType(uri: Uri): String {
-        val id = DocumentsContract.getDocumentId(uri)
-        val documentUri = DocumentsContract.buildDocumentUriUsingTree(
-            uri,
-            id,
-        )
+        val documentUri = asDocumentUri(uri)
         context.contentResolver.query(
             documentUri,
             arrayOf(Document.COLUMN_MIME_TYPE),
@@ -163,6 +163,26 @@ class StorageToolkit(private val context: Context) {
             }
         }
         return "application/octet-stream"
+    }
+
+    private fun asDocumentUri(uri: Uri): Uri =
+        if (DocumentsContract.isTreeUri(uri)) {
+            DocumentsContract.buildDocumentUriUsingTree(
+                uri,
+                safDocumentId(uri),
+            )
+        } else {
+            uri
+        }
+
+    private fun safDocumentId(uri: Uri): String {
+        val isTreeRoot = DocumentsContract.isTreeUri(uri) &&
+            "document" !in uri.pathSegments
+        return if (isTreeRoot) {
+            DocumentsContract.getTreeDocumentId(uri)
+        } else {
+            DocumentsContract.getDocumentId(uri)
+        }
     }
 
     private fun android.database.Cursor.optionalLong(index: Int): Long? =
