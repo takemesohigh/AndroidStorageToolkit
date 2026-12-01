@@ -1,11 +1,11 @@
+
 name: Build and publish AAR
 
 on:
-  
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: publish-aar-main
@@ -14,6 +14,7 @@ concurrency:
 jobs:
   build-and-publish:
     runs-on: ubuntu-latest
+
     steps:
       - name: Check out main
         uses: actions/checkout@v4
@@ -26,29 +27,29 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install Android SDK platform
-        run: |
-          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
-          SDKMANAGER="$(find /usr/local/lib/android/sdk/cmdline-tools -type f -name sdkmanager | sort -V | tail -n 1)"
-          test -n "$SDKMANAGER"
-          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
-          yes | "$SDKMANAGER" --licenses
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
 
       - name: Build release AAR
         run: ./gradlew --no-daemon clean :library:assembleRelease --stacktrace
 
       - name: Collect AAR
         run: |
-          mkdir -p arr-output
-          cp library/build/outputs/aar/library-release.aar aar-output/android-storage-toolkit.aar
+          mkdir -p aar-output
+          cp library/build/outputs/aar/library-release.aar \
+            aar-output/android-storage-toolkit.aar
           echo "Generated AAR"
           ls -lh aar-output
 
-      - name: Commit AAR to main
+      - name: Upload AAR artifact
         uses: actions/upload-artifact@v4
         with:
           name: android-storage-toolkit.aar
