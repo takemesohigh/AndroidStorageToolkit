@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "android-storage-toolkit"
 include(":library")
+include(":demo")
