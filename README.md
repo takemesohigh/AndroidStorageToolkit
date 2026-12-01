@@ -48,12 +48,22 @@ Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
 
 ## Release AAR
 
-The GitHub Actions workflow builds a clean release AAR on every push to `main`
-and can also be started manually. It commits the output to
-[`dist/android-storage-toolkit.aar`](dist/android-storage-toolkit.aar) on `main`
-when the binary changes. The workflow requires repository Actions permissions
-to allow read and write access to contents; branch protection must allow the
-workflow token to push.
+To build a release AAR in GitHub, manually run **Build and publish AAR** from
+the Actions tab using the `main` branch. The workflow performs a clean release
+build and uploads `android-storage-toolkit.aar` as a GitHub Actions artifact.
+Download it from the completed workflow run; artifacts are retained for three
+days. The workflow does not run automatically on pushes and does not commit the
+AAR to the repository.
+
+To build locally, use JDK 17 and Android SDK platform 35 with build-tools 35.0.0:
+
+```shell
+./gradlew clean :library:assembleRelease
+```
+
+The generated file is
+`library/build/outputs/aar/library-release.aar` (on Windows, run
+`gradlew.bat clean :library:assembleRelease`).
 
 ## Inspiration and attribution
 
